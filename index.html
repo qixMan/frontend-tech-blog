@@ -1,0 +1,1075 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>前端技术博客 | Frontend Tech Blog</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+</head>
+<body>
+    <!-- Header -->
+    <header class="header">
+        <div class="container">
+            <nav class="nav">
+                <a href="#" class="logo">
+                    <span class="logo-icon">&lt;/&gt;</span>
+                    <span class="logo-text">Frontend Tech</span>
+                </a>
+                <button class="nav-toggle" aria-label="Toggle navigation">
+                    <span></span>
+                    <span></span>
+                    <span></span>
+                </button>
+                <ul class="nav-menu">
+                    <li><a href="#hardware" class="nav-link">硬件能力对比</a></li>
+                    <li><a href="#bundle" class="nav-link">包体积优化</a></li>
+                    <li><a href="https://github.com" class="nav-link" target="_blank">GitHub</a></li>
+                </ul>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Hero Section -->
+    <section class="hero">
+        <div class="container">
+            <h1 class="hero-title">前端技术深度解析</h1>
+            <p class="hero-description">
+                探索 Web 与 Electron 的硬件能力边界，掌握前端包体积优化的核心策略
+            </p>
+            <div class="hero-tags">
+                <span class="tag">#Web API</span>
+                <span class="tag">#Electron</span>
+                <span class="tag">#性能优化</span>
+                <span class="tag">#Bundle Analysis</span>
+            </div>
+        </div>
+    </section>
+
+    <!-- Main Content -->
+    <main class="main">
+        <div class="container">
+            <!-- Article 1: Hardware Comparison -->
+            <article class="article" id="hardware">
+                <header class="article-header">
+                    <div class="article-meta">
+                        <span class="article-date">2024-03-04</span>
+                        <span class="article-category">技术对比</span>
+                    </div>
+                    <h2 class="article-title">Web 端 vs Electron 端硬件信息获取能力对比</h2>
+                    <p class="article-excerpt">
+                        深入分析浏览器环境与 Electron 桌面应用在获取 CPU、内存、电量、实时系统占用等硬件信息方面的能力差异与实现方案。
+                    </p>
+                </header>
+
+                <div class="article-content">
+                    <!-- Overview -->
+                    <section class="content-section">
+                        <h3 class="section-title">📊 能力概览</h3>
+                        <div class="comparison-table-wrapper">
+                            <table class="comparison-table">
+                                <thead>
+                                    <tr>
+                                        <th>硬件信息</th>
+                                        <th>Web 端 (浏览器)</th>
+                                        <th>Electron 端</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td><strong>CPU 核心数</strong></td>
+                                        <td>✅ navigator.hardwareConcurrency</td>
+                                        <td>✅ Node.js os.cpus()</td>
+                                    </tr>
+                                    <tr>
+                                        <td><strong>CPU 实时占用</strong></td>
+                                        <td>⚠️ 有限支持 (Chrome Only)</td>
+                                        <td>✅ 完整支持 (node-systeminformation)</td>
+                                    </tr>
+                                    <tr>
+                                        <td><strong>内存总量</strong></td>
+                                        <td>⚠️ Device Memory API (受限)</td>
+                                        <td>✅ os.totalmem()</td>
+                                    </tr>
+                                    <tr>
+                                        <td><strong>内存实时占用</strong></td>
+                                        <td>✅ performance.memory (Chrome)</td>
+                                        <td>✅ process.memoryUsage() / systeminformation</td>
+                                    </tr>
+                                    <tr>
+                                        <td><strong>电池信息</strong></td>
+                                        <td>✅ Navigator.getBattery()</td>
+                                        <td>✅ 同左 + 更多电源管理</td>
+                                    </tr>
+                                    <tr>
+                                        <td><strong>GPU 信息</strong></td>
+                                        <td>⚠️ WebGL Renderer (有限)</td>
+                                        <td>✅ 完整 GPU 信息获取</td>
+                                    </tr>
+                                    <tr>
+                                        <td><strong>磁盘空间</strong></td>
+                                        <td>❌ 无法获取</td>
+                                        <td>✅ fs.statfs / diskusage</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </section>
+
+                    <!-- CPU Info -->
+                    <section class="content-section">
+                        <h3 class="section-title">🖥️ CPU 信息获取</h3>
+                        
+                        <h4>Web 端实现</h4>
+                        <div class="code-block">
+                            <div class="code-header">
+                                <span class="code-lang">JavaScript</span>
+                                <button class="code-copy" onclick="copyCode(this)">Copy</button>
+                            </div>
+                            <pre><code class="language-javascript">// 获取逻辑 CPU 核心数
+const cpuCores = navigator.hardwareConcurrency;
+console.log(`CPU 核心数: ${cpuCores}`);
+
+// Chrome 92+ 实验性: 获取 CPU 实时占用
+// 需要在 Chrome flags 中开启相关功能
+async function getCPUUsage() {
+  if ('computePressure' in window) {
+    const observer = new PressureObserver((records) => {
+      const lastRecord = records[records.length - 1];
+      console.log('CPU 压力状态:', lastRecord.state); // "nominal" | "fair" | "serious" | "critical"
+    });
+    await observer.observe('cpu', { sampleInterval: 1000 });
+  }
+}
+
+// 通过 Performance API 估算 CPU 负载 (非精确)
+function estimateCPULoad() {
+  const start = performance.now();
+  let count = 0;
+  const deadline = start + 100; // 100ms
+  
+  while (performance.now() < deadline) {
+    count++;
+    Math.sqrt(Math.random()); // 简单的计算任务
+  }
+  
+  const duration = performance.now() - start;
+  const load = (count / (duration * 1000)) * 100;
+  return Math.min(load, 100);
+}</code></pre>
+                        </div>
+
+                        <h4>Electron 端实现</h4>
+                        <div class="code-block">
+                            <div class="code-header">
+                                <span class="code-lang">JavaScript (Electron Main)</span>
+                                <button class="code-copy" onclick="copyCode(this)">Copy</button>
+                            </div>
+                            <pre><code class="language-javascript">const os = require('os');
+const si = require('systeminformation');
+
+// 基础 CPU 信息
+function getBasicCPUInfo() {
+  const cpus = os.cpus();
+  return {
+    model: cpus[0].model,
+    cores: cpus.length,
+    speed: cpus[0].speed, // MHz
+    architecture: os.arch()
+  };
+}
+
+// 实时 CPU 使用率
+async function getRealtimeCPU() {
+  const currentLoad = await si.currentLoad();
+  return {
+    overall: currentLoad.currentLoad.toFixed(2), // 总使用率 %
+    user: currentLoad.currentLoadUser.toFixed(2),
+    system: currentLoad.currentLoadSystem.toFixed(2),
+    cores: currentLoad.cpus.map((cpu, idx) => ({
+      core: idx,
+      load: cpu.load.toFixed(2)
+    }))
+  };
+}
+
+// 完整的 CPU 信息
+async function getFullCPUInfo() {
+  const cpu = await si.cpu();
+  return {
+    manufacturer: cpu.manufacturer,
+    brand: cpu.brand,
+    speed: cpu.speed,
+    cores: cpu.cores,
+    physicalCores: cpu.physicalCores,
+    processors: cpu.processors,
+    cache: cpu.cache
+  };
+}
+
+// 在 Renderer 进程中通过 IPC 调用
+// main.js
+ipcMain.handle('get-cpu-info', async () => {
+  return await getRealtimeCPU();
+});
+
+// renderer.js
+const cpuInfo = await ipcRenderer.invoke('get-cpu-info');</code></pre>
+                        </div>
+
+                        <div class="info-box warning">
+                            <strong>⚠️ 注意:</strong> Web 端的 CPU 信息获取受到严格限制，只能获取核心数等基本信息。实时占用率需要依赖实验性 API 或间接估算。
+                        </div>
+                    </section>
+
+                    <!-- Memory Info -->
+                    <section class="content-section">
+                        <h3 class="section-title">💾 内存信息获取</h3>
+
+                        <h4>Web 端实现</h4>
+                        <div class="code-block">
+                            <div class="code-header">
+                                <span class="code-lang">JavaScript</span>
+                                <button class="code-copy" onclick="copyCode(this)">Copy</button>
+                            </div>
+                            <pre><code class="language-javascript">// Chrome 专属: 获取 JavaScript 堆内存信息 (非标准化 API)
+function getMemoryInfo() {
+  if (performance && performance.memory) {
+    const { usedJSHeapSize, totalJSHeapSize, jsHeapSizeLimit } = performance.memory;
+    return {
+      used: formatBytes(usedJSHeapSize),
+      total: formatBytes(totalJSHeapSize),
+      limit: formatBytes(jsHeapSizeLimit),
+      usage: ((usedJSHeapSize / jsHeapSizeLimit) * 100).toFixed(2) + '%'
+    };
+  }
+  return null;
+}
+
+// Device Memory API: 获取设备大致内存 (Chrome 67+)
+function getDeviceMemory() {
+  if ('deviceMemory' in navigator) {
+    return navigator.deviceMemory; // 返回 GB 数 (如 8)
+  }
+  return null;
+}
+
+// Storage Estimate API: 获取存储配额
+async function getStorageEstimate() {
+  if ('storage' in navigator && 'estimate' in navigator.storage) {
+    const estimate = await navigator.storage.estimate();
+    return {
+      usage: formatBytes(estimate.usage),
+      quota: formatBytes(estimate.quota),
+      remaining: formatBytes(estimate.quota - estimate.usage)
+    };
+  }
+  return null;
+}
+
+function formatBytes(bytes) {
+  if (bytes === 0) return '0 B';
+  const k = 1024;
+  const sizes = ['B', 'KB', 'MB', 'GB', 'TB'];
+  const i = Math.floor(Math.log(bytes) / Math.log(k));
+  return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+}</code></pre>
+                        </div>
+
+                        <h4>Electron 端实现</h4>
+                        <div class="code-block">
+                            <div class="code-header">
+                                <span class="code-lang">JavaScript (Electron)</span>
+                                <button class="code-copy" onclick="copyCode(this)">Copy</button>
+                            </div>
+                            <pre><code class="language-javascript">const os = require('os');
+const si = require('systeminformation');
+
+// 系统级内存信息
+function getSystemMemory() {
+  return {
+    total: formatBytes(os.totalmem()),
+    free: formatBytes(os.freemem()),
+    used: formatBytes(os.totalmem() - os.freemem()),
+    usagePercent: ((1 - os.freemem() / os.totalmem()) * 100).toFixed(2) + '%'
+  };
+}
+
+// 详细的内存信息
+async function getDetailedMemory() {
+  const mem = await si.mem();
+  return {
+    total: formatBytes(mem.total),
+    available: formatBytes(mem.available),
+    used: formatBytes(mem.used),
+    active: formatBytes(mem.active),
+    buffcache: formatBytes(mem.buffcache),
+    free: formatBytes(mem.free),
+    swaptotal: formatBytes(mem.swaptotal),
+    swapused: formatBytes(mem.swapused),
+    swapfree: formatBytes(mem.swapfree)
+  };
+}
+
+// 当前进程的内存使用
+function getProcessMemory() {
+  const usage = process.memoryUsage();
+  return {
+    rss: formatBytes(usage.rss),        // Resident Set Size
+    heapTotal: formatBytes(usage.heapTotal),
+    heapUsed: formatBytes(usage.heapUsed),
+    external: formatBytes(usage.external),
+    arrayBuffers: formatBytes(usage.arrayBuffers || 0)
+  };
+}
+
+// 实时内存监控
+function startMemoryMonitor(callback, interval = 2000) {
+  return setInterval(async () => {
+    const memInfo = await getDetailedMemory();
+    callback(memInfo);
+  }, interval);
+}</code></pre>
+                        </div>
+
+                        <div class="comparison-card">
+                            <div class="card-side web">
+                                <h4>🌐 Web 限制</h4>
+                                <ul>
+                                    <li>无法获取系统总内存</li>
+                                    <li>仅 Chrome 支持 performance.memory</li>
+                                    <li>Device Memory API 只返回近似值</li>
+                                    <li>无法获取其他进程内存使用</li>
+                                </ul>
+                            </div>
+                            <div class="card-side electron">
+                                <h4>💻 Electron 优势</h4>
+                                <ul>
+                                    <li>完整的系统内存信息</li>
+                                    <li>精确的进程内存监控</li>
+                                    <li>可获取 Swap/缓存信息</li>
+                                    <li>支持历史趋势分析</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- Battery Info -->
+                    <section class="content-section">
+                        <h3 class="section-title">🔋 电池信息获取</h3>
+
+                        <p>电池信息是 Web 端少数可以完全获取的硬件信息之一，Electron 在此基础上还能进行更多电源管理操作。</p>
+
+                        <div class="code-block">
+                            <div class="code-header">
+                                <span class="code-lang">JavaScript</span>
+                                <button class="code-copy" onclick="copyCode(this)">Copy</button>
+                            </div>
+                            <pre><code class="language-javascript">// Web 和 Electron Renderer 通用代码
+async function getBatteryInfo() {
+  if ('getBattery' in navigator) {
+    const battery = await navigator.getBattery();
+    
+    const batteryInfo = {
+      // 当前电量 (0-1)
+      level: (battery.level * 100).toFixed(0) + '%',
+      // 是否正在充电
+      charging: battery.charging,
+      // 充满电所需时间 (秒)
+      chargingTime: battery.chargingTime === Infinity 
+        ? '计算中...' 
+        : formatTime(battery.chargingTime),
+      // 剩余使用时间 (秒)
+      dischargingTime: battery.dischargingTime === Infinity 
+        ? '计算中...' 
+        : formatTime(battery.dischargingTime)
+    };
+    
+    // 监听电池状态变化
+    battery.addEventListener('levelchange', () => {
+      console.log('电量变化:', battery.level * 100 + '%');
+    });
+    
+    battery.addEventListener('chargingchange', () => {
+      console.log('充电状态:', battery.charging ? '充电中' : '使用电池');
+    });
+    
+    return batteryInfo;
+  }
+  return null;
+}
+
+function formatTime(seconds) {
+  if (seconds === Infinity) return '∞';
+  const hours = Math.floor(seconds / 3600);
+  const mins = Math.floor((seconds % 3600) / 60);
+  return `${hours}h ${mins}m`;
+}</code></pre>
+                        </div>
+
+                        <div class="info-box tip">
+                            <strong>💡 提示:</strong> Battery Status API 在 Web 端可能会因隐私原因被某些浏览器限制。Electron 应用可以通过 Node.js 模块获取更详细的电源管理信息。
+                        </div>
+                    </section>
+
+                    <!-- Summary -->
+                    <section class="content-section">
+                        <h3 class="section-title">📝 总结建议</h3>
+                        
+                        <div class="decision-tree">
+                            <div class="decision-item">
+                                <h4>选择 Web 端的场景</h4>
+                                <ul>
+                                    <li>仅需基础硬件信息展示</li>
+                                    <li>跨平台一致性要求高</li>
+                                    <li>无需实时系统监控</li>
+                                    <li>希望零安装使用</li>
+                                </ul>
+                            </div>
+                            <div class="decision-item">
+                                <h4>选择 Electron 的场景</h4>
+                                <ul>
+                                    <li>需要完整的系统监控</li>
+                                    <li>需要获取磁盘/GPU 等深层信息</li>
+                                    <li>需要进程级别的资源管理</li>
+                                    <li>需要离线运行和本地数据存储</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </section>
+                </div>
+            </article>
+
+            <!-- Article 2: Bundle Optimization -->
+            <article class="article" id="bundle">
+                <header class="article-header">
+                    <div class="article-meta">
+                        <span class="article-date">2024-03-04</span>
+                        <span class="article-category">性能优化</span>
+                    </div>
+                    <h2 class="article-title">前端包体积优化核心思路：三维度拆分法</h2>
+                    <p class="article-excerpt">
+                        从业务维度、技术维度和时间维度三个角度系统性地优化前端包体积，实现更快的加载速度和更好的用户体验。
+                    </p>
+                </header>
+
+                <div class="article-content">
+                    <!-- Overview -->
+                    <section class="content-section">
+                        <h3 class="section-title">🎯 三维度拆分法概览</h3>
+                        
+                        <div class="dimension-cards">
+                            <div class="dimension-card">
+                                <div class="dimension-icon">📦</div>
+                                <h4>业务维度</h4>
+                                <p>按功能模块、路由页面拆分</p>
+                                <span class="dimension-tag">Code Splitting</span>
+                            </div>
+                            <div class="dimension-card">
+                                <div class="dimension-icon">⚙️</div>
+                                <h4>技术维度</h4>
+                                <p>按依赖类型、加载优先级拆分</p>
+                                <span class="dimension-tag">Vendor Splitting</span>
+                            </div>
+                            <div class="dimension-card">
+                                <div class="dimension-icon">⏱️</div>
+                                <h4>时间维度</h4>
+                                <p>按加载时机、使用频率拆分</p>
+                                <span class="dimension-tag">Lazy Loading</span>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- Business Dimension -->
+                    <section class="content-section">
+                        <h3 class="section-title">📦 维度一：业务维度拆分</h3>
+                        
+                        <p>根据业务功能模块进行拆分，实现路由级别的按需加载，用户只需下载当前页面所需代码。</p>
+
+                        <h4>1. 路由级别 Code Splitting</h4>
+                        <div class="code-block">
+                            <div class="code-header">
+                                <span class="code-lang">React + React Router</span>
+                                <button class="code-copy" onclick="copyCode(this)">Copy</button>
+                            </div>
+                            <pre><code class="language-javascript">// ❌ 不推荐: 一次性加载所有页面
+import Home from './pages/Home';
+import Dashboard from './pages/Dashboard';
+import Settings from './pages/Settings';
+
+// ✅ 推荐: 路由懒加载
+import { lazy, Suspense } from 'react';
+import { BrowserRouter, Routes, Route } from 'react-router-dom';
+
+const Home = lazy(() => import('./pages/Home'));
+const Dashboard = lazy(() => import('./pages/Dashboard'));
+const Settings = lazy(() => import('./pages/Settings'));
+
+function App() {
+  return (
+    <BrowserRouter>
+      <Suspense fallback={<LoadingSpinner />}>
+        <Routes>
+          <Route path="/" element={<Home />} />
+          <Route path="/dashboard" element={<Dashboard />} />
+          <Route path="/settings" element={<Settings />} />
+        </Routes>
+      </Suspense>
+    </BrowserRouter>
+  );
+}</code></pre>
+                        </div>
+
+                        <h4>2. 组件级别懒加载</h4>
+                        <div class="code-block">
+                            <div class="code-header">
+                                <span class="code-lang">JavaScript</span>
+                                <button class="code-copy" onclick="copyCode(this)">Copy</button>
+                            </div>
+                            <pre><code class="language-javascript">// 对重量级组件进行懒加载
+const HeavyChart = lazy(() => import('./components/HeavyChart'));
+const RichEditor = lazy(() => import('./components/RichEditor'));
+
+// 使用 Intersection Observer 实现可视区域加载
+function LazyComponent({ component: Component, ...props }) {
+  const [shouldLoad, setShouldLoad] = useState(false);
+  const ref = useRef(null);
+
+  useEffect(() => {
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setShouldLoad(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: '100px' } // 提前 100px 开始加载
+    );
+
+    if (ref.current) observer.observe(ref.current);
+    return () => observer.disconnect();
+  }, []);
+
+  return (
+    <div ref={ref}>
+      {shouldLoad ? (
+        <Suspense fallback={<Placeholder />}>
+          <Component {...props} />
+        </Suspense>
+      ) : (
+        <Placeholder />
+      )}
+    </div>
+  );
+}</code></pre>
+                        </div>
+
+                        <h4>3. Webpack 配置优化</h4>
+                        <div class="code-block">
+                            <div class="code-header">
+                                <span class="code-lang">webpack.config.js</span>
+                                <button class="code-copy" onclick="copyCode(this)">Copy</button>
+                            </div>
+                            <pre><code class="language-javascript">module.exports = {
+  entry: {
+    main: './src/index.js',
+  },
+  output: {
+    filename: '[name].[contenthash:8].js',
+    chunkFilename: '[name].[contenthash:8].chunk.js',
+    path: path.resolve(__dirname, 'dist'),
+    clean: true,
+  },
+  optimization: {
+    splitChunks: {
+      chunks: 'all',
+      cacheGroups: {
+        // 业务模块拆分
+        dashboard: {
+          test: /[\\/]src[\\/]pages[\\/]dashboard[\\/]/,
+          name: 'dashboard',
+          chunks: 'all',
+          priority: 20,
+        },
+        settings: {
+          test: /[\\/]src[\\/]pages[\\/]settings[\\/]/,
+          name: 'settings',
+          chunks: 'all',
+          priority: 20,
+        },
+      },
+    },
+  },
+};</code></pre>
+                        </div>
+                    </section>
+
+                    <!-- Technical Dimension -->
+                    <section class="content-section">
+                        <h3 class="section-title">⚙️ 维度二：技术维度拆分</h3>
+                        
+                        <p>根据技术依赖的特点进行拆分，分离第三方库、公共代码和运行时，优化缓存命中率。</p>
+
+                        <h4>1. 第三方库分离 (Vendor Splitting)</h4>
+                        <div class="code-block">
+                            <div class="code-header">
+                                <span class="code-lang">webpack.config.js</span>
+                                <button class="code-copy" onclick="copyCode(this)">Copy</button>
+                            </div>
+                            <pre><code class="language-javascript">module.exports = {
+  optimization: {
+    splitChunks: {
+      chunks: 'all',
+      maxInitialRequests: 25, // 最大并行请求数
+      minSize: 20000, // 最小拆分大小 20KB
+      cacheGroups: {
+        // React 生态
+        react: {
+          test: /[\\/]node_modules[\\/](react|react-dom|react-router-dom)[\\/]/,
+          name: 'react-vendor',
+          chunks: 'all',
+          priority: 40,
+        },
+        // UI 组件库
+        ui: {
+          test: /[\\/]node_modules[\\/](antd|@antd-design|element-ui)[\\/]/,
+          name: 'ui-vendor',
+          chunks: 'all',
+          priority: 30,
+        },
+        // 图表库 (大体积)
+        charts: {
+          test: /[\\/]node_modules[\\/](echarts|d3|chart\.js)[\\/]/,
+          name: 'charts-vendor',
+          chunks: 'all',
+          priority: 30,
+        },
+        // 工具库
+        utils: {
+          test: /[\\/]node_modules[\\/](lodash|moment|dayjs|axios)[\\/]/,
+          name: 'utils-vendor',
+          chunks: 'all',
+          priority: 20,
+        },
+        // 其他所有 node_modules
+        vendor: {
+          test: /[\\/]node_modules[\\/]/,
+          name: 'vendors',
+          chunks: 'all',
+          priority: 10,
+          reuseExistingChunk: true,
+        },
+        // 公共业务代码
+        common: {
+          minChunks: 2, // 至少被 2 个 chunk 引用才拆分
+          chunks: 'all',
+          enforce: true,
+          name: 'common',
+          priority: 5,
+        },
+      },
+    },
+    runtimeChunk: {
+      name: 'runtime', // 提取 runtime 代码
+    },
+  },
+};</code></pre>
+                        </div>
+
+                        <h4>2. 动态导入大型库</h4>
+                        <div class="code-block">
+                            <div class="code-header">
+                                <span class="code-lang">JavaScript</span>
+                                <button class="code-copy" onclick="copyCode(this)">Copy</button>
+                            </div>
+                            <pre><code class="language-javascript">// ❌ 不推荐: 静态导入会打包到主 bundle
+import ECharts from 'echarts';
+import * as XLSX from 'xlsx';
+
+// ✅ 推荐: 动态导入，按需加载
+async function renderChart(container, data) {
+  const echarts = await import('echarts');
+  const chart = echarts.init(container);
+  chart.setOption({
+    // ... chart options
+  });
+  return chart;
+}
+
+async function exportToExcel(data, filename) {
+  const XLSX = await import('xlsx');
+  const ws = XLSX.utils.json_to_sheet(data);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Sheet1');
+  XLSX.writeFile(wb, filename);
+}
+
+// Vue 组件中的异步组件
+const AsyncComponent = defineAsyncComponent(() => 
+  import('./HeavyComponent.vue')
+);</code></pre>
+                        </div>
+
+                        <h4>3. Tree Shaking 优化</h4>
+                        <div class="code-block">
+                            <div class="code-header">
+                                <span class="code-lang">JavaScript</span>
+                                <button class="code-copy" onclick="copyCode(this)">Copy</button>
+                            </div>
+                            <pre><code class="language-javascript">// ❌ 不推荐: 导入整个库
+import _ from 'lodash';
+import moment from 'moment';
+import * as Antd from 'antd';
+
+// ✅ 推荐: 精确导入所需功能
+import debounce from 'lodash/debounce';
+import throttle from 'lodash/throttle';
+import dayjs from 'dayjs';
+import { Button, Input, Table } from 'antd';
+
+// ✅ 推荐: 使用 ES Module 版本
+// package.json 中配置 "sideEffects": false
+// 或使用 babel-plugin-import 自动优化
+
+// .babelrc
+{
+  "plugins": [
+    ["import", {
+      "libraryName": "antd",
+      "libraryDirectory": "es",
+      "style": "css"
+    }],
+    ["import", {
+      "libraryName": "lodash",
+      "libraryDirectory": "",
+      "camel2DashComponentName": false
+    }, "lodash"]
+  ]
+}</code></pre>
+                        </div>
+
+                        <div class="info-box tip">
+                            <strong>💡 最佳实践:</strong> 使用 <a href="https://bundlephobia.com/" target="_blank">Bundle Phobia</a> 分析依赖包大小，寻找更轻量的替代方案。
+                        </div>
+                    </section>
+
+                    <!-- Time Dimension -->
+                    <section class="content-section">
+                        <h3 class="section-title">⏱️ 维度三：时间维度拆分</h3>
+                        
+                        <p>根据代码的执行时机和使用频率进行拆分，优先加载关键路径代码，延迟加载非关键代码。</p>
+
+                        <h4>1. 关键路径优化 (Critical Path)</h4>
+                        <div class="code-block">
+                            <div class="code-header">
+                                <span class="code-lang">HTML + JavaScript</span>
+                                <button class="code-copy" onclick="copyCode(this)">Copy</button>
+                            </div>
+                            <pre><code class="language-html"><!-- 内联关键 CSS -->
+<style>
+  /* 首屏渲染必需的关键样式 */
+  .header { /* ... */ }
+  .hero { /* ... */ }
+  .skeleton { /* 骨架屏样式 */ }
+</style>
+
+<!-- 异步加载非关键 CSS -->
+<link rel="preload" href="non-critical.css" as="style" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="non-critical.css"></noscript>
+
+<!-- 预加载关键 JS -->
+<link rel="modulepreload" href="/src/main.js">
+
+<!-- defer 加载非关键脚本 -->
+<script defer src="analytics.js"></script>
+<script defer src="feedback-widget.js"></script></code></pre>
+                        </div>
+
+                        <h4>2. 请求空闲时加载 (Idle Loading)</h4>
+                        <div class="code-block">
+                            <div class="code-header">
+                                <span class="code-lang">JavaScript</span>
+                                <button class="code-copy" onclick="copyCode(this)">Copy</button>
+                            </div>
+                            <pre><code class="language-javascript">// 使用 requestIdleCallback 在浏览器空闲时加载
+function loadWhenIdle(importFn, timeout = 2000) {
+  return new Promise((resolve, reject) => {
+    if ('requestIdleCallback' in window) {
+      requestIdleCallback(
+        () => importFn().then(resolve, reject),
+        { timeout }
+      );
+    } else {
+      // 降级: setTimeout
+      setTimeout(() => importFn().then(resolve, reject), timeout);
+    }
+  });
+}
+
+// 预加载可能用到的模块
+const prefetchModules = () => {
+  // 用户鼠标悬停在链接上时预加载
+  document.querySelectorAll('a[data-prefetch]').forEach(link => {
+    link.addEventListener('mouseenter', () => {
+      const module = link.dataset.prefetch;
+      import(/* webpackPrefetch: true */ `./pages/${module}`);
+    });
+  });
+};
+
+// 页面加载完成后预加载下一页
+window.addEventListener('load', () => {
+  loadWhenIdle(() => import(/* webpackPrefetch: true */ './pages/NextPage'));
+});</code></pre>
+                        </div>
+
+                        <h4>3. 基于用户行为的条件加载</h4>
+                        <div class="code-block">
+                            <div class="code-header">
+                                <span class="code-lang">JavaScript</span>
+                                <button class="code-copy" onclick="copyCode(this)">Copy</button>
+                            </div>
+                            <pre><code class="language-javascript">// 根据用户权限加载管理功能
+async function loadAdminFeatures(user) {
+  if (user.role === 'admin') {
+    const AdminPanel = await import('./features/AdminPanel');
+    AdminPanel.mount();
+  }
+}
+
+// 根据设备能力加载不同功能
+async function loadFeatureByCapability() {
+  const capabilities = {
+    webgl: !!document.createElement('canvas').getContext('webgl2'),
+    websocket: 'WebSocket' in window,
+    webworker: 'Worker' in window,
+  };
+
+  if (capabilities.webgl) {
+    const { init3DView } = await import('./features/3DView');
+    init3DView();
+  } else {
+    const { init2DView } = await import('./features/2DView');
+    init2DView();
+  }
+}
+
+// 根据网络状况调整加载策略
+async function adaptiveLoading() {
+  const connection = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+  
+  if (connection) {
+    // 慢速网络下禁用非关键功能
+    if (connection.effectiveType === '2g' || connection.saveData) {
+      console.log('省流量模式: 跳过非关键资源');
+      return;
+    }
+  }
+
+  // 正常加载增强功能
+  const { initEnhancements } = await import('./features/enhancements');
+  initEnhancements();
+}</code></pre>
+                        </div>
+                    </section>
+
+                    <!-- Analysis Tools -->
+                    <section class="content-section">
+                        <h3 class="section-title">🔍 分析与监控工具</h3>
+                        
+                        <h4>1. Webpack Bundle Analyzer</h4>
+                        <div class="code-block">
+                            <div class="code-header">
+                                <span class="code-lang">Shell</span>
+                                <button class="code-copy" onclick="copyCode(this)">Copy</button>
+                            </div>
+                            <pre><code class="language-bash"># 安装
+npm install --save-dev webpack-bundle-analyzer
+
+# webpack.config.js
+const { BundleAnalyzerPlugin } = require('webpack-bundle-analyzer');
+
+module.exports = {
+  plugins: [
+    new BundleAnalyzerPlugin({
+      analyzerMode: 'static',
+      openAnalyzer: false,
+      reportFilename: 'bundle-report.html',
+    }),
+  ],
+};
+
+# 运行分析
+npm run build</code></pre>
+                        </div>
+
+                        <h4>2. 性能预算配置</h4>
+                        <div class="code-block">
+                            <div class="code-header">
+                                <span class="code-lang">webpack.config.js</span>
+                                <button class="code-copy" onclick="copyCode(this)">Copy</button>
+                            </div>
+                            <pre><code class="language-javascript">const { PerformanceBudgetPlugin } = require('webpack-performance-budget');
+
+module.exports = {
+  performance: {
+    hints: 'error', // 'warning' | 'error' | false
+    maxEntrypointSize: 250000, // 250KB
+    maxAssetSize: 250000,
+    // 自定义资源检查
+    assetFilter: function(assetFilename) {
+      return assetFilename.endsWith('.js') || assetFilename.endsWith('.css');
+    },
+  },
+  plugins: [
+    // 更详细的性能预算
+    new PerformanceBudgetPlugin({
+      limits: {
+        'main.*.js': 100000,      // 主入口 100KB
+        'vendor.*.js': 300000,    // 第三方库 300KB
+        'charts.*.js': 200000,    // 图表库 200KB
+        '*.css': 50000,           // CSS 50KB
+      },
+    }),
+  ],
+};</code></pre>
+                        </div>
+
+                        <h4>3. 体积分析脚本</h4>
+                        <div class="code-block">
+                            <div class="code-header">
+                                <span class="code-lang">package.json</span>
+                                <button class="code-copy" onclick="copyCode(this)">Copy</button>
+                            </div>
+                            <pre><code class="language-json">{
+  "scripts": {
+    "build": "webpack --mode production",
+    "analyze": "npm run build -- --analyze",
+    "size": "bundlesize",
+    "size:check": "node scripts/check-bundle-size.js"
+  },
+  "bundlesize": [
+    {
+      "path": "./dist/main.*.js",
+      "maxSize": "100 kB"
+    },
+    {
+      "path": "./dist/vendor.*.js",
+      "maxSize": "300 kB"
+    },
+    {
+      "path": "./dist/*.css",
+      "maxSize": "50 kB"
+    }
+  ]
+}</code></pre>
+                        </div>
+                    </section>
+
+                    <!-- Best Practices -->
+                    <section class="content-section">
+                        <h3 class="section-title">✅ 优化检查清单</h3>
+                        
+                        <div class="checklist">
+                            <div class="checklist-category">
+                                <h4>📦 业务维度</h4>
+                                <label class="checklist-item">
+                                    <input type="checkbox">
+                                    <span>路由级别 Code Splitting</span>
+                                </label>
+                                <label class="checklist-item">
+                                    <input type="checkbox">
+                                    <span>大组件/重功能延迟加载</span>
+                                </label>
+                                <label class="checklist-item">
+                                    <input type="checkbox">
+                                    <span>按业务模块组织代码结构</span>
+                                </label>
+                            </div>
+                            <div class="checklist-category">
+                                <h4>⚙️ 技术维度</h4>
+                                <label class="checklist-item">
+                                    <input type="checkbox">
+                                    <span>第三方库分离 (Vendor)</span>
+                                </label>
+                                <label class="checklist-item">
+                                    <input type="checkbox">
+                                    <span>Tree Shaking 启用并验证</span>
+                                </label>
+                                <label class="checklist-item">
+                                    <input type="checkbox">
+                                    <span>使用精确导入替代全量导入</span>
+                                </label>
+                                <label class="checklist-item">
+                                    <input type="checkbox">
+                                    <span>运行时代码单独提取</span>
+                                </label>
+                            </div>
+                            <div class="checklist-category">
+                                <h4>⏱️ 时间维度</h4>
+                                <label class="checklist-item">
+                                    <input type="checkbox">
+                                    <span>关键 CSS 内联</span>
+                                </label>
+                                <label class="checklist-item">
+                                    <input type="checkbox">
+                                    <span>非关键资源延迟/异步加载</span>
+                                </label>
+                                <label class="checklist-item">
+                                    <input type="checkbox">
+                                    <span>基于用户行为的条件加载</span>
+                                </label>
+                                <label class="checklist-item">
+                                    <input type="checkbox">
+                                    <span>预加载/预取策略应用</span>
+                                </label>
+                            </div>
+                        </div>
+                    </section>
+                </div>
+            </article>
+
+            <!-- Footer -->
+            <footer class="article-footer">
+                <div class="share-section">
+                    <p>觉得有帮助？分享给更多开发者</p>
+                    <div class="share-links">
+                        <a href="#" class="share-link" title="分享到 Twitter">𝕏</a>
+                        <a href="#" class="share-link" title="分享到微信">WeChat</a>
+                        <a href="#" class="share-link" title="复制链接">Link</a>
+                    </div>
+                </div>
+                <div class="author-info">
+                    <div class="author-avatar">👨‍💻</div>
+                    <div class="author-details">
+                        <h4>Frontend Tech Team</h4>
+                        <p>专注前端工程化与性能优化</p>
+                    </div>
+                </div>
+            </footer>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="container">
+            <p>&copy; 2024 Frontend Tech Blog. Built for developers.</p>
+            <p class="footer-links">
+                <a href="#hardware">硬件对比</a>
+                <a href="#bundle">包体积优化</a>
+                <a href="https://github.com" target="_blank">GitHub</a>
+            </p>
+        </div>
+    </footer>
+
+    <!-- Back to Top -->
+    <button class="back-to-top" id="backToTop" aria-label="Back to top">↑</button>
+
+    <!-- Scripts -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+    <script src="js/main.js"></script>
+</body>
+</html>
